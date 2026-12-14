@@ -24,6 +24,7 @@ Repository setup only. No xv6 source or module implementation is present.
 
 ## References
 
+- [Development plan](docs/DEVELOPMENT_PLAN.md)
 - [Project handout](references/CS333_Project_Handout.docx)
 - [MIT xv6-RISC-V](https://github.com/mit-pdos/xv6-riscv)
 - [xv6 book](https://github.com/mit-pdos/xv6-riscv-book)

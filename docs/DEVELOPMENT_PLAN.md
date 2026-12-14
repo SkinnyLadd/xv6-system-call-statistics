@@ -1,0 +1,242 @@
+# System call statistics development plan
+
+CS-333 Operating Systems | Fall 2026 | BSCS-14C | Gp-C1 | Module 17
+
+**Start here.** Confirm the instructor-approved xv6-RISC-V commit before importing
+source. Both teammates should reproduce the baseline on Linux before changing
+the kernel. The counts below are predictions. Record observed results separately.
+
+## Goal and scope
+
+Measure how often each process invokes each system call. Demonstrate the result
+with a repeatable workload, explain failed calls and process isolation, and
+preserve existing xv6 behavior.
+
+The [project handout](../references/CS333_Project_Handout.docx) requires an
+independent implementation and a standalone submission. The interface, policies
+and tests below are our design choices. Follow the [team conventions](../CONVENTIONS.md).
+
+Keep the kernel change small. Leave arbitrary PID queries, command wrapping,
+timing, filtering, resets, persistent logs and scheduler changes outside this
+module. The shell launches separate processes, so running `sysstat` after `ls`
+would measure a different process. Run the workload inside `sysstat` itself.
+
+## How accounting works
+
+```text
+user call -> stub loads a7 -> ecall -> usertrap() -> syscall()
+    -> validate number and handler -> increment current process counter
+    -> run handler -> return result in a0 for returning calls
+```
+
+Count at dispatch so every registered call follows the same rule, including
+calls such as `exit` that never return. Use `myproc()` to select the owner.
+Timer interrupts, page faults and internal kernel function calls bypass this
+accounting path.
+
+| Event | Policy and reason |
+| --- | --- |
+| Valid request | Count once before the handler, even if it fails. A failed request still uses kernel services. |
+| Unknown number or missing handler | Preserve xv6 error handling. Never index a counter before validation. |
+| Process allocation or reuse | Zero all counters in `allocproc()` so old activity cannot leak into a new process. |
+| Fork | Count the attempt in the parent. A new child starts at zero because it issued none of the parent's calls. |
+| Exec | Keep counters. The program image changes while the process identity remains. |
+| Exit | Count entry and discard the statistics when the slot is reclaimed. |
+| Statistics query | Count the query itself, including failed queries. Never reset the counters. |
+| Overflow | Use unsigned 64-bit wraparound and unsigned subtraction for differences. |
+
+### Snapshot interface
+
+```c
+struct syscall_stats {
+  uint64 counts[NSYSCALLS];
+};
+
+int sysstat(struct syscall_stats *out);
+```
+
+Store one shared-layout structure in the private fields of each process.
+Index by syscall number, leaving slot zero unused. Cover the highest assigned
+number plus one, including holes. Check capacity against the dispatch table at
+compile time. Avoid relying on `SYS_sysstat` being last.
+
+In `sys_sysstat()`, obtain the user address with `argaddr()`, reject null,
+and copy only the caller's statistics using the approved revision's `copyout()`.
+Return 0 on success and -1 on failure. Discard the output on failure. Never
+directly dereference a user pointer in the kernel.
+
+The current process is the only reader and writer during normal execution.
+Verify the single-threaded process model on the approved revision. Under that
+model no extra global lock is needed.
+
+### Integration map
+
+Confirm these paths against the approved [MIT source](https://github.com/mit-pdos/xv6-riscv).
+
+| Location | Responsibility |
+| --- | --- |
+| `kernel/syscall.h`, `kernel/sysstat.h` | Assign the syscall ID, define capacity and share the snapshot layout. |
+| `kernel/proc.h`, `kernel/proc.c` | Store and initialize process-private counters. |
+| `kernel/syscall.c`, `kernel/sysproc.c` | Register the handler, count dispatches and copy snapshots. |
+| `user/user.h`, `user/usys.pl` | Declare the interface and generate the syscall stub. |
+| `user/sysstat.c`, `user/sysstattest.c` | Run the demo and independently test the accounting rules. |
+| `Makefile` | Include both executables in `UPROGS`. |
+
+**Class collaboration.** Trace shares the dispatcher. Sysinfo and waitpid
+also register calls. CPU accounting and schedulers touch process state.
+User commands share the build list. Keep edits local, use module-specific
+names and preserve existing signatures and numbers. If the class combines
+modules, coordinate new IDs and shared definitions, review overlapping edits
+and rerun tests on the combined tree. Keep our submission independent.
+
+## Development milestones
+
+Complete changes end to end. Check off work only after verification. Record
+the reason for design changes and keep actual results with the tested revision.
+
+### 1. Reproduce the baseline
+
+- [ ] Confirm the approved SHA and import xv6 at the repository root. Preserve upstream history where practical, the license and existing project files.
+- [ ] Record the SHA, Linux distribution, RISC-V compiler, Make and QEMU versions in the README.
+- [ ] Both members run `make clean`, then `make qemu`. Run `ls`, `echo hello` and `usertests` in xv6. Record the baseline and resolve setup failures.
+
+### 2. Trace the existing code
+
+- [ ] Follow `getpid()` from its stub through dispatch and back. Identify the trapframe registers, process owner and validation branch.
+- [ ] Inspect allocation, fork, exec and reclamation. Confirm syscall numbering, counter capacity and the user-memory copy interface.
+- [ ] Both members explain where counting belongs and why the child starts fresh.
+
+### 3. Deliver a working snapshot API
+
+- [ ] Implement the shared structure, initialization, dispatcher update, registration, handler and user stub together.
+- [ ] Build a focused test that queries before and after known calls, then tries an invalid destination. Confirm exact counts and successful recovery.
+- [ ] Document the interface and verify a clean boot before adding the full command.
+
+### 4. Deliver the controlled workload
+
+- [ ] Implement the command contract below, including argument validation, comparison, formatting and exit status.
+- [ ] Register it in the build and check default, zero, maximum and invalid inputs. Document usage and verified output.
+
+### 5. Verify correctness and regressions
+
+- [ ] Complete T01 through T09 in `sysstattest`. Register it in the build and report each verdict and a failure summary.
+- [ ] Run both programs and baseline checks under default `make qemu` and `make qemu CPUS=1`. Investigate differences and resolve regressions.
+- [ ] Record commands, CPU configuration, expected and observed results, verdicts and explanations.
+
+### 6. Analyse measurements
+
+- [ ] Repeat the workload sweep three times, compare predictions with observations and graph counts against iterations.
+- [ ] Explain failed attempts, isolation, measurement overhead, memory cost and limitations using the evidence below.
+
+### 7. Prepare the submission
+
+- [ ] Finish the README, report, references and actual contribution record.
+- [ ] Rehearse the demonstration and individual viva. Verify the submission from a fresh extraction using the final checklist.
+
+## Controlled workload
+
+Run `sysstat [iterations]`. Default to 5. Accept one optional decimal integer
+from 0 through 10000. Check the limit while parsing to prevent overflow.
+Reject empty arguments, signs, non-digits, excessive values and extra arguments
+with a usage message. Test `-1`, `5abc`, `10001`, a very long number and `5 10`.
+
+1. Parse arguments and take a baseline snapshot.
+2. Repeat two `getpid()` calls and one `uptime()` call per iteration.
+3. Take the final snapshot before printing. Printing can issue `write()` calls.
+4. Subtract the baseline from the final snapshot for every slot. Verify that all unlisted differences are zero.
+5. Display expected and actual counts, unexpected changes and a verdict. Return zero only on a verified match. Report query failures and exit nonzero.
+
+| Iterations | getpid | uptime | sysstat | Total increase |
+| ---: | ---: | ---: | ---: | ---: |
+| 0 | 0 | 0 | 1 | 1 |
+| 1 | 2 | 1 | 1 | 4 |
+| 5 | 10 | 5 | 1 | 16 |
+| 10 | 20 | 10 | 1 | 31 |
+| 100 | 200 | 100 | 1 | 301 |
+| 1000 | 2000 | 1000 | 1 | 3001 |
+| 10000 | 20000 | 10000 | 1 | 30001 |
+
+For N iterations the workload issues 3N calls. The first query is already
+included in the baseline. Only the final query adds to the difference, giving
+3N + 1. Subtraction also removes startup activity such as the shell child's exec.
+
+## Correctness tests
+
+Use independent assertions in `sysstattest`. Return nonzero if any test fails.
+Keep diagnostics outside measured intervals. Check fork and wait results,
+reap each child and use its exit status to communicate its verdict.
+
+| ID | Procedure | Expected result |
+| --- | --- | --- |
+| T01 | Take two snapshots with no workload. | Only sysstat increases by 1. |
+| T02 | Call getpid 10 times and uptime 4 times between queries. | Increases of 10, 4 and 1 for getpid, uptime and sysstat respectively. |
+| T03 | Call close(-1) three times between queries. | All return -1. Close increases by 3 and sysstat by 1. |
+| T04 | Call getpid 10 times, fork and query immediately in the child. | Child's absolute counts are zero except sysstat at 1. |
+| T05 | Snapshot before fork. Parent calls getpid 3 times and waits. Child calls getpid 100 times and checks its own snapshot. | Parent increases by 3 getpid, 1 fork, 1 wait and 1 query. Child sees 100 getpid and 1 query. |
+| T06 | Between valid queries pass null and an out-of-range destination to sysstat. | Both return -1. Final query succeeds and sysstat increases by 3. |
+| T07 | Capture four consecutive snapshots. | Each adjacent pair differs by 1 for sysstat alone. |
+| T08 | In a fresh child call getpid 5 times, then exec the test binary in verification mode. Query immediately. | The new image sees 5 getpid calls and 1 exec. Fail if exec returns. |
+| T09 | Fork and reap sequentially more times than the process table has slots. Each child checks initial counts, issues getpid and exits. | Each first snapshot has only sysstat at 1, even after slot reuse. |
+
+## Analysis and evidence
+
+- **Scaling.** Tabulate all three runs for each workload size. Explain the two slopes and the one-call offset. Investigate any mismatch before reporting success.
+- **Failures.** Compare three successful getpid calls with three failed close calls in separate intervals. Both target counters should rise by three.
+- **Isolation.** Use T04, T05 and T09 to connect the observed counts to process ownership, initialization and scheduling independence.
+- **Cost.** For S counter slots and P process slots, raw storage is 8S bytes per slot and 8PS bytes overall. Check structure padding on the actual build. An increment is O(1), initialization and retrieval are O(S), and the workload is O(N). The complete command costs O(N + S).
+
+Explain that counts measure attempts. They reveal neither individual durations
+nor success rates. Retrieval is caller-only, and reclaimed processes have no
+history. Avoid timing claims without measurements.
+
+## Team and schedule
+
+Proposed responsibilities are for planning. Record actual contributions in the report.
+
+| Area | Ahsan Adil | Muhammad Hamza Malik |
+| --- | --- | --- |
+| Environment and process accounting | Lead | Verify and review |
+| Snapshot handler and command | Review | Lead |
+| Process lifecycle tests | Lead | Review |
+| Failure and input tests | Review | Lead |
+| Interface, experiments, report and demonstration | Joint | Joint |
+
+Both members review the full implementation. Use focused branches and PRs
+under the [team conventions](../CONVENTIONS.md).
+
+| December 2026 | Target |
+| --- | --- |
+| 14-15 | Confirm revision and reproduce baseline |
+| 16 | Trace source and confirm design |
+| 17-18 | Kernel accounting and retrieval |
+| 19 | Controlled workload |
+| 20-21 | Correctness and regression tests |
+| 22-23 | Measurements and analysis |
+| 24-25 | README, report and evidence |
+| 26-27 | Clean rebuild and rehearsal |
+| Monday 28, 2-5 pm | CS14C demonstration and individual viva |
+
+## Demonstration and submission
+
+Predict each result before running these commands inside xv6.
+
+```sh
+sysstat 5
+sysstat 0
+sysstat 1000
+sysstattest
+```
+
+Show counter storage, initialization, dispatch and safe retrieval. Both members
+should explain privilege transitions, a7 and a0, process ownership, fork and
+exec, user memory, locking assumptions, overhead and test results. Be ready
+to explain personal contributions and how assisted work was verified.
+
+Submit after the presentation by the deadline announced on LMS.
+
+- [ ] Identify the section, group, module, names and CMS IDs in both README and report.
+- [ ] Include the approved commit, environment and reproducible build, run and test commands in the README.
+- [ ] Prepare `CS333_Gp-C1_M17.pdf`. Target 3-5 pages excluding appendices. Cover the problem, OS concepts, design, changed files and functions, results table, analysis, limitations and references.
+- [ ] Include a contribution table covering implementation, testing, analysis and documentation. Attribute external work and declare AI assistance accurately.
+- [ ] Run `make clean` before creating `CS333_Gp-C1_M17.zip` with the modified xv6 source tree, test programs and README.
+- [ ] Extract the ZIP into a fresh directory. Follow the README to build, boot and rerun the demonstration and regression checks.

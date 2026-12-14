@@ -1,7 +1,10 @@
 # Agent Instructions
 
-Read `README.md` and `CONVENTIONS.md` before making changes.
-Follow both throughout the task.
+Read `README.md`, `CONVENTIONS.md` and `docs/DEVELOPMENT_PLAN.md`
+before making changes.
+
+Follow the agreed design and current milestone. Update the development
+plan when verified progress or technical decisions change.
 
 ## Scope
 
