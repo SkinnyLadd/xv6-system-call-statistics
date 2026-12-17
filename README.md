@@ -16,8 +16,8 @@ BSCS-14C | Gp-C1 | Module 17
 Phase 1 imports the unmodified MIT xv6-RISC-V kernel and user programs at
 [`fa2ddcb7ca87a77af579380a6eafd5aff163b44f`](https://github.com/mit-pdos/xv6-riscv/commit/fa2ddcb7ca87a77af579380a6eafd5aff163b44f).
 The [baseline run](docs/DEVELOPMENT_PLAN.md#linux-baseline-17-december-2026)
-passed all 75 xv6 tests with three CPUs. The `sysstat` syscall and commands
-are planned.
+passed all 75 xv6 tests with three CPUs. Phase 2 adds the `sysstat` system
+call and the `sysstattest` test program. The workload command comes in Phase 3.
 
 ## Module 17 scope
 
@@ -60,11 +60,34 @@ The full suite takes several minutes. To quit QEMU, press **Ctrl+A**,
 release both keys, then press **X**. The default is three CPUs. For
 a single CPU, start xv6 with `make qemu CPUS=1`.
 
+## Read the calling process's counters
+
+In an xv6 user program, include `kernel/types.h`, `kernel/syscall.h`,
+`kernel/sysstat.h` and `user/user.h` in that order.
+
+```c
+struct syscall_stats snapshot;
+if (sysstat(&snapshot) < 0)
+  exit(1);
+printf("getpid calls: %lu\n", snapshot.counts[SYS_getpid]);
+```
+
+`sysstat` returns 0 after copying a snapshot, or -1 for an invalid
+destination. Discard the buffer on failure. The unsigned 64-bit counters
+record registered calls before their handlers run, including failed attempts
+and the query itself. A query leaves the counters intact. A child starts
+at zero on fork, and exec preserves the process's counters.
+
+Run `sysstattest` at the xv6 prompt. Expect five passes followed by
+`sysstattest: 0 failures`. The tests compare every counter and cover empty
+intervals, known calls, failed calls, a fresh child and invalid destinations.
+
 ## Source and attribution
 
 MIT's [LICENSE](LICENSE) and [upstream README](README) are included.
 The Makefile copies the upstream README into the xv6 filesystem.
-OpenAI Codex assisted with the baseline import, verification and documentation.
+OpenAI Codex assisted with the baseline import, syscall implementation,
+tests, verification and documentation.
 
 ## References
 
