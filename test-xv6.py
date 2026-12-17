@@ -32,7 +32,7 @@ class QEMU(object):
         self.output = ""
         self.outbytes = bytearray()
         self.reported = 0
-        time.sleep(1)
+        self.monitor(r'^\$ ', timeout=30)
 
     def reset_fs(self):
         try:
@@ -88,7 +88,10 @@ class QEMU(object):
         return self.output.splitlines()
 
     def error(self, *regexps):
+        self.read()
         print("FAIL: match failed", regexps)
+        print("Last QEMU output:")
+        print(self.output[-4000:])
         self.save_output()
         self.stop()
         sys.exit(1)
@@ -137,8 +140,6 @@ def crash_log():
 
 def recover_log():
     q = QEMU()
-    time.sleep(2)
-    q.read()
     ok = q.match('^recovering', exit=False)
     if ok:
         q.cmd("ls\n")
