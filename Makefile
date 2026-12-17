@@ -151,6 +151,7 @@ UPROGS=\
 	$U/_forphan\
 	$U/_dorphan\
 	$U/_sync\
+	$U/_sysstat\
 	$U/_sysstattest\
 
 fs.img: mkfs/mkfs README $(UPROGS)
