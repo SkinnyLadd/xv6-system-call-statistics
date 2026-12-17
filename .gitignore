@@ -16,3 +16,16 @@ desktop.ini
 # Local agent settings
 .claude/settings.local.json
 CLAUDE.local.md
+
+# xv6 build products and debugging files
+_*
+*.o
+*.d
+*.asm
+*.sym
+*.img
+/mkfs/mkfs
+/kernel/kernel
+/user/usys.S
+.gdbinit
+TAGS

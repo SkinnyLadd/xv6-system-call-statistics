@@ -2,9 +2,39 @@
 
 CS-333 Operating Systems | Fall 2026 | BSCS-14C | Gp-C1 | Module 17
 
-**Start here.** Confirm the instructor-approved xv6-RISC-V commit before importing
-source. Both teammates should reproduce the baseline on Linux before changing
-the kernel. The counts below are predictions. Record observed results separately.
+**Team baseline.** Use MIT xv6-RISC-V at
+[`fa2ddcb7ca87a77af579380a6eafd5aff163b44f`](https://github.com/mit-pdos/xv6-riscv/commit/fa2ddcb7ca87a77af579380a6eafd5aff163b44f).
+We chose the tip of `riscv` on 17 December to align with fresh class checkouts.
+Keep the SHA fixed so we can compare the same tests before and after Module 17.
+The handout does not name a commit. Instructor approval and the class-wide
+syscall allocation are still unconfirmed.
+
+## Linux baseline, 17 December 2026
+
+Codex imported `fa2ddcb` at the repository root on `chore/import-xv6`.
+All 81 imported files match upstream contents and executable permissions.
+The only overlapping path was `.gitignore`, which now includes both sets of
+rules. MIT's `README` remains an input to `mkfs`. The project instructions
+are in [README.md](../README.md#build-and-run-on-linux).
+
+Codex ran `make clean` and `make qemu` from the project root with the default
+three CPUs. The results below matched the initial run on a temporary MIT
+export. Both builds emitted linker warnings about RWX load segments in
+`kernel/kernel` and `user/_forktest`.
+
+| Check | Expected | Observed |
+| --- | --- | --- |
+| Boot | Reach the xv6 shell | `init: starting sh` and a prompt |
+| `ls` | List the filesystem | Listed `README`, `sh`, `usertests` and other files |
+| `echo hello` | Print `hello` | Printed `hello` |
+| `usertests` | All quick and slow tests pass | 69 quick and 6 slow tests passed, ending with `ALL TESTS PASSED` |
+
+A second clean build with `make qemu CPUS=1` reproduced the boot, `ls` and
+`echo hello` results. The full single-CPU suite is scheduled for milestone 5.
+
+Both members still need to reproduce the baseline. Use the pinned source
+for comparisons because the Assignment 1 checkout (`f780d78`) has a
+different `usertests` suite.
 
 ## Goal and scope
 
@@ -82,6 +112,23 @@ Confirm these paths against the approved [MIT source](https://github.com/mit-pdo
 | `user/sysstat.c`, `user/sysstattest.c` | Run the demo and independently test the accounting rules. |
 | `Makefile` | Include both executables in `UPROGS`. |
 
+**Findings from `fa2ddcb`.** Recheck these details if the course revision differs.
+
+- The generated `getpid` stub loads 11 into `a7` and executes `ecall`.
+  `uservec` saves the registers. `usertrap()` advances the saved PC and calls
+  `syscall()`. Increment inside its existing valid-handler branch, just before
+  `syscalls[num]()`. `sys_getpid()` returns `myproc()->pid` through saved `a0`,
+  which `userret` restores.
+- `kfork()` calls `allocproc()` and copies the trapframe and user memory.
+  Zeroing the private counters in `allocproc()` covers both fork and slot
+  reuse. `kexec()` replaces the user image while keeping the process structure.
+- `SYS_sync` is 22, the highest ID here. If 23 is available for `sysstat`,
+  24 slots including zero cost 192 bytes per process, or 12 KiB across
+  `NPROC = 64` before padding. Check the final table size at compile time.
+- `argaddr()` returns void. After rejecting null, use the five-argument
+  `copyout(p->pagetable, p->sz, dst, src, len)` on this revision. Keep the
+  C structure out of `kernel/syscall.h` because generated assembly includes it.
+
 **Class collaboration.** Trace shares the dispatcher. Sysinfo and waitpid
 also register calls. CPU accounting and schedulers touch process state.
 User commands share the build list. Keep edits local, use module-specific
@@ -96,14 +143,18 @@ the reason for design changes and keep actual results with the tested revision.
 
 ### 1. Reproduce the baseline
 
-- [ ] Confirm the approved SHA and import xv6 at the repository root. Preserve upstream history where practical, the license and existing project files.
-- [ ] Record the SHA, Linux distribution, RISC-V compiler, Make and QEMU versions in the README.
+- [x] Select the team SHA and verify a clean build and boot on Linux.
+- [x] Import the team baseline at the repository root, retain the MIT license and existing project files, and verify source integrity.
+- [x] Record the SHA, Linux distribution, RISC-V compiler, Make and QEMU versions in the README.
+- [x] Run the full baseline on the imported tree with the default three CPUs.
+- [ ] Confirm the instructor-approved revision against the team baseline.
 - [ ] Both members run `make clean`, then `make qemu`. Run `ls`, `echo hello` and `usertests` in xv6. Record the baseline and resolve setup failures.
 
 ### 2. Trace the existing code
 
-- [ ] Follow `getpid()` from its stub through dispatch and back. Identify the trapframe registers, process owner and validation branch.
-- [ ] Inspect allocation, fork, exec and reclamation. Confirm syscall numbering, counter capacity and the user-memory copy interface.
+- [x] Follow `getpid()` from its stub through dispatch and back. Identify the trapframe registers, process owner and validation branch.
+- [x] Inspect allocation, fork, exec and reclamation. Check existing syscall numbers and the user-memory copy interface.
+- [ ] Check for a class allocation for `SYS_sysstat`. If none exists, use 23 provisionally in the standalone build. Confirm the ID and recalculate capacity before combining modules.
 - [ ] Both members explain where counting belongs and why the child starts fresh.
 
 ### 3. Deliver a working snapshot API
@@ -206,9 +257,8 @@ under the [team conventions](../CONVENTIONS.md).
 
 | December 2026 | Target |
 | --- | --- |
-| 14-15 | Confirm revision and reproduce baseline |
-| 16 | Trace source and confirm design |
-| 17-18 | Kernel accounting and retrieval |
+| 17 | Pin and import the revision, test the Linux baseline and trace the source |
+| 18 | Confirm the course revision, reproduce the baseline on both machines and implement kernel accounting and retrieval |
 | 19 | Controlled workload |
 | 20-21 | Correctness and regression tests |
 | 22-23 | Measurements and analysis |

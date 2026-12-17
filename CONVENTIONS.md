@@ -66,7 +66,9 @@ chore(repo): initialize project structure
   non-conflicting changes.
 - Keep PRs focused and complete.
 - Explain the change, its purpose and verification.
-- Review the final diff before merging.
+- By default, open the PR, share its link and stop there.
+- Merge only when the user explicitly asks. Once requested, review the
+  final diff, verify required checks and merge without asking again.
 - Use the PR title as the merge commit subject.
 - Never force-push to `main`.
 
