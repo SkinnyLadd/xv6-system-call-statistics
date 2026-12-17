@@ -36,6 +36,18 @@ Both members still need to reproduce the baseline. Use the pinned source
 for comparisons because the Assignment 1 checkout (`f780d78`) has a
 different `usertests` suite.
 
+## CI test harness
+
+The upstream crash test sometimes timed out while waiting for the `dorphan`
+program to report that it was ready. Codex reproduced the same timeout by
+delaying QEMU startup. The harness now waits up to 30 seconds for the xv6
+shell prompt before sending input and includes recent console output on
+failure. All three crash-recovery checks passed with a two-second startup
+delay on each QEMU launch.
+
+GitHub Actions runs on pull requests and on pushes to `main`. This removes
+the extra push run for feature branches with open pull requests.
+
 ## Phase 2 snapshot API, 17 December 2026
 
 The standalone build uses provisional ID 23 for `SYS_sysstat`. Confirm the
