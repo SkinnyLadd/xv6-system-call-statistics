@@ -110,3 +110,15 @@ sys_uptime(void)
   release(&tickslock);
   return xticks;
 }
+
+uint64
+sys_sysstat(void)
+{
+  struct proc *p = myproc();
+  uint64 dst;
+
+  argaddr(0, &dst);
+  if (dst == 0 || dst >= p->sz || sizeof(p->stats) > p->sz - dst)
+    return -1;
+  return copyout(p->pagetable, p->sz, dst, (char *)&p->stats, sizeof(p->stats));
+}

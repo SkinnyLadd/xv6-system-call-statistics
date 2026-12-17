@@ -36,6 +36,30 @@ Both members still need to reproduce the baseline. Use the pinned source
 for comparisons because the Assignment 1 checkout (`f780d78`) has a
 different `usertests` suite.
 
+## Phase 2 snapshot API, 17 December 2026
+
+The standalone build uses provisional ID 23 for `SYS_sysstat`. Confirm the
+class allocation before integrating other modules. `kernel/sysstat.h` defines
+24 counter slots, including zero. A compile-time assertion checks the size
+against the dispatch table. On the RISC-V builds, `riscv64-unknown-elf-nm -S
+kernel/kernel` showed that the `proc` array grew from 0x5a00 to 0x8a00
+bytes. That is 12 KiB across 64 slots, or 192 bytes per slot.
+
+Codex ran `sysstattest` after clean boots with `make qemu` and
+`make qemu CPUS=1`. Both runs reported zero failures. Each test checked all
+slots. The table lists the nonzero counts, using differences except for T04.
+
+| Test | Expected | Observed with 1 and 3 CPUs |
+| --- | --- | --- |
+| T01 | Only the second query adds a call | 1 sysstat |
+| T02 | Count the controlled calls and the final query | 10 getpid, 4 uptime, 1 sysstat |
+| T03 | Count three failed attempts | 3 close, 1 sysstat, all closes returned -1 |
+| T04 | The child sees only its own first query | 1 sysstat |
+| T06 | Reject both invalid destinations and recover | Both returned -1, the next query succeeded, 3 sysstat |
+
+The full `usertests` suite passed all 75 cases in both CPU configurations.
+With three CPUs, `./test-xv6.py crash` also passed all three recovery checks.
+
 ## Goal and scope
 
 Measure how often each process invokes each system call. Demonstrate the result
@@ -159,9 +183,9 @@ the reason for design changes and keep actual results with the tested revision.
 
 ### 3. Deliver a working snapshot API
 
-- [ ] Implement the shared structure, initialization, dispatcher update, registration, handler and user stub together.
-- [ ] Build a focused test that queries before and after known calls, then tries an invalid destination. Confirm exact counts and successful recovery.
-- [ ] Document the interface and verify a clean boot before adding the full command.
+- [x] Implement the shared structure, initialization, dispatcher update, registration, handler and user stub together.
+- [x] Build a focused test that queries before and after known calls, then tries an invalid destination. Confirm exact counts and successful recovery.
+- [x] Document the interface and verify a clean boot before adding the full command.
 
 ### 4. Deliver the controlled workload
 
