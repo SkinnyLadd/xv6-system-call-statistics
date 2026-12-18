@@ -231,8 +231,49 @@ See the [experiment results and evidence](experiments/README.md).
 
 ### 7. Prepare the submission
 
-- [ ] Finish the README, report, references and actual contribution record.
-- [ ] Rehearse the demonstration and individual viva. Verify the submission from a fresh extraction using the final checklist.
+- [x] Finish the README, report, references and team-reported contribution record.
+- [x] Build the source ZIP and verify it from fresh extractions.
+- [ ] Both teammates independently review the report, reproduce the build and rehearse the live demonstration and individual viva.
+- [ ] Submit the verified PDF and ZIP after the presentation by the deadline announced on LMS.
+
+#### Submission plan
+
+1. **Record the release baseline.** Start from the merged project revision
+   that contains the experiment evidence. Record the upstream SHA and
+   project SHA separately. Confirm the course revision and whether another
+   group uses syscall ID 23. If either is still pending, state the current
+   status in the README and report. Both teammates should reproduce the
+   clean build and record their results and actual contributions.
+2. **Write and review the report.** Produce `CS333_Gp-C1_M17.pdf` in
+   3–5 pages excluding appendices. Include the section, group, module, both
+   names and CMS IDs, plus references and the course-required AI-use declaration.
+   Use this outline.
+
+   | Section | Evidence to include |
+   | --- | --- |
+   | Problem and design | Explain per-process accounting, the dispatch and snapshot paths, and the rules for failed calls, fork, exec and slot reuse. Identify the changed files and key functions. |
+   | Implementation and validation | Show a short `sysstat` example and summarize T01–T09 and the upstream regressions. State the CPU configurations and exact revisions tested. |
+   | Experiments and analysis | Include the expected-versus-observed table and the workload plot. Report 42 workload invocations, the failed-call comparison and the 12 KiB storage increase. Discuss the syscall query offset and the limits of the measurements. |
+   | Contributions and references | Record each teammate's implementation, testing, analysis and documentation work. Cite MIT xv6, the course handout and any assistance used. |
+
+3. **Finalize the README.** Check that a teammate can use it from a fresh
+   extraction to install prerequisites, run `make clean && make qemu`,
+   exit QEMU, and invoke `sysstat`, `sysstattest`, and `usertests`.
+   Include `make qemu CPUS=1` and the expected demo outputs.
+4. **Build and test the ZIP.** Run `make clean` in a release copy and
+   create `CS333_Gp-C1_M17.zip` containing the modified xv6 source, test
+   programs, README and license. Keep build outputs, `.git`, and local
+   settings out of the ZIP. Extract it into an empty directory and use
+   the README to build and boot it. Verify `sysstat 5` gives 16 total
+   calls, `sysstat 0` gives 1, and `sysstat 1000` gives 3001.
+   Check that `sysstattest` reports zero failures and rerun the upstream
+   tests with one and three CPUs. Record the archive-tested revision and
+   results, and open the PDF to check that the figure and tables render.
+5. **Rehearse and submit.** Both teammates should run the demo and practice
+   explaining dispatch, process isolation, safe user-memory copying,
+   limitations and their own contributions. The CS14C demo and individual
+   viva are on 28 December from 2–5 pm. Submit the verified PDF and ZIP
+   after the presentation by the deadline announced on LMS.
 
 ## Controlled workload
 
@@ -432,9 +473,26 @@ to explain personal contributions and how assisted work was verified.
 
 Submit after the presentation by the deadline announced on LMS.
 
-- [ ] Identify the section, group, module, names and CMS IDs in both README and report.
-- [ ] Include the approved commit, environment and reproducible build, run and test commands in the README.
-- [ ] Prepare `CS333_Gp-C1_M17.pdf`. Target 3-5 pages excluding appendices. Cover the problem, OS concepts, design, changed files and functions, results table, analysis, limitations and references.
-- [ ] Include a contribution table covering implementation, testing, analysis and documentation. Attribute external work and declare AI assistance accurately.
-- [ ] Run `make clean` before creating `CS333_Gp-C1_M17.zip` with the modified xv6 source tree, test programs and README.
-- [ ] Extract the ZIP into a fresh directory. Follow the README to build, boot and rerun the demonstration and regression checks.
+- [x] Identify the section, group, module, names and CMS IDs in both README and report.
+- [x] Include the upstream and measured project commits, environment and reproducible build, run and test commands in the README. Note the pending course confirmation.
+- [x] Prepare the five-page `CS333_Gp-C1_M17.pdf` with the design, implementation, measured results, plot, limitations and references.
+- [x] Include the team-reported equal split in the contribution table and the course-required AI-use declaration.
+- [x] Run `make clean` before creating `CS333_Gp-C1_M17.zip` with the modified xv6 source tree, test programs and README.
+- [x] Extract the ZIP into fresh directories. Follow the README to build, boot and rerun the demonstration and regression checks.
+
+### Submission package verification, 18 December 2026
+
+The ZIP uses the source tree from `ad604c6` with the release README and
+demo guide. The archive passed `unzip -t`, and the extracted files matched
+the release copy. The ZIP SHA-256 is
+`c9242167db60b9ae2abdfcec4a8f401d13c956aeb796835528f8c0521bdf0dcf`.
+
+Both extractions built, displayed the expected workload totals, rejected
+the tested invalid inputs, passed all nine `sysstattest` cases and passed
+all three crash-recovery checks. With three CPUs all 75 upstream cases
+passed in one run. The one-CPU run was interrupted after 70 passes. The
+five remaining cases passed individually on fresh filesystem images.
+
+The [final PDF report](CS333_Gp-C1_M17.pdf) was checked visually for page
+layout, table rendering and plot legibility. The source ZIP is a separate
+submission file.
