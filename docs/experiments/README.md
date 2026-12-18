@@ -16,7 +16,16 @@ in a temporary checkout on Linux Mint 22.1, using RISC-V GCC 13.2.0 and QEMU
 process at the xv6 prompt. Expected counts were calculated independently
 and checked against the observed values and the command's verdict. See
 the [environment record](environment.txt), [console logs](logs/) and
-[run instructions](../DEVELOPMENT_PLAN.md#collect-the-workload-measurements).
+[reproduction steps](#reproduce-the-sweep).
+
+## Reproduce the sweep
+
+Build the measured revision with `make clean` and `make kernel/kernel fs.img`.
+Start `make qemu CPUS=1`, run `sysstattest` and check for zero failures.
+Run `sysstat N` once for each size in the table below, in order. Record
+the four rows and verdict for each command, then exit QEMU with Ctrl+A, X.
+Repeat for three boots per CPU setting, using `CPUS=3` for the second set.
+Compare the observed counts with `2N`, `N`, `1` and `3N + 1` respectively.
 
 ## Workload counts
 
