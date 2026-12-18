@@ -16,8 +16,8 @@ BSCS-14C | Gp-C1 | Module 17
 Phase 1 imports the unmodified MIT xv6-RISC-V kernel and user programs at
 [`fa2ddcb7ca87a77af579380a6eafd5aff163b44f`](https://github.com/mit-pdos/xv6-riscv/commit/fa2ddcb7ca87a77af579380a6eafd5aff163b44f).
 The [baseline run](docs/DEVELOPMENT_PLAN.md#linux-baseline-17-december-2026)
-passed all 75 xv6 tests with three CPUs. Phase 2 adds the `sysstat` system
-call and the `sysstattest` test program. The workload command comes in Phase 3.
+passed all 75 xv6 tests with three CPUs. Module 17 now includes the
+`sysstat` system call, a workload command and the `sysstattest` test program.
 
 ## Module 17 scope
 
@@ -59,6 +59,28 @@ Expect a directory listing, `hello` and finally `ALL TESTS PASSED`.
 The full suite takes several minutes. To quit QEMU, press **Ctrl+A**,
 release both keys, then press **X**. The default is three CPUs. For
 a single CPU, start xv6 with `make qemu CPUS=1`.
+
+## Run the workload
+
+At the xv6 prompt, run `sysstat [iterations]`. The default is 5. Use one
+unsigned decimal argument from 0 through 10000. The command measures its
+own process, so previous shell commands do not contribute.
+
+```text
+$ sysstat
+Iterations: 5
+Call    Expected        Actual
+getpid  10              10
+uptime  5               5
+sysstat 1               1
+Total   16              16
+PASS
+```
+
+Each iteration calls `getpid` twice and `uptime` once. The initial query
+is already in the baseline, so the final query adds one call even for
+`sysstat 0`. The command checks every counter and exits with status 0 on
+a match or 1 for invalid input, a failed query or any mismatch.
 
 ## Read the calling process's counters
 

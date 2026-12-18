@@ -198,8 +198,21 @@ the reason for design changes and keep actual results with the tested revision.
 
 ### 4. Deliver the controlled workload
 
-- [ ] Implement the command contract below, including argument validation, comparison, formatting and exit status.
-- [ ] Register it in the build and check default, zero, maximum and invalid inputs. Document usage and verified output.
+- [x] Implement the command contract below, including argument validation, comparison, formatting and exit status.
+- [x] Register it in the build and check default, zero, maximum and invalid inputs. Document usage and verified output.
+
+Codex checked the printed counts against the predictions below on one and
+three CPUs. The default, 0, 1, 0005, 10, 100, 1000 and 10000 all passed.
+Observed totals were 16, 1, 4, 16, 31, 301, 3001 and 30001 respectively.
+Both configurations rejected `-1`, `+5`, `5abc`, `10001`, 80 nines and
+`5 10` with usage output. All five `sysstattest` cases still passed.
+
+A temporary xv6 parent verified status 0 at both limits and status 1 for
+invalid arguments, including an empty string passed via `exec`. A temporary
+host test simulated each snapshot failing and an unexpected write. All
+three returned status 1. The three-CPU build also passed all 75 upstream
+tests and all three crash-recovery checks. The repeated workload experiment
+remains in milestone 6.
 
 ### 5. Verify correctness and regressions
 
