@@ -216,9 +216,9 @@ remains in milestone 6.
 
 ### 5. Verify correctness and regressions
 
-- [ ] Complete T01 through T09 in `sysstattest`. Register it in the build and report each verdict and a failure summary.
-- [ ] Run both programs and baseline checks under default `make qemu` and `make qemu CPUS=1`. Investigate differences and resolve regressions.
-- [ ] Record commands, CPU configuration, expected and observed results, verdicts and explanations.
+- [x] Complete T01 through T09 in `sysstattest`. Register it in the build and report each verdict and a failure summary.
+- [x] Run both programs and baseline checks under default `make qemu` and `make qemu CPUS=1`. Investigate differences and resolve regressions.
+- [x] Record commands, CPU configuration, expected and observed results, verdicts and explanations.
 
 ### 6. Analyse measurements
 
@@ -274,6 +274,41 @@ reap each child and use its exit status to communicate its verdict.
 | T07 | Capture four consecutive snapshots. | Each adjacent pair differs by 1 for sysstat alone. |
 | T08 | In a fresh child call getpid 5 times, then exec the test binary in verification mode. Query immediately. | The new image sees 5 getpid calls and 1 exec. Fail if exec returns. |
 | T09 | Fork and reap sequentially more times than the process table has slots. Each child checks initial counts, issues getpid and exits. | Each first snapshot has only sysstat at 1, even after slot reuse. |
+
+### Phase 4 verification, 18 December 2026
+
+Codex ran `sysstattest` in clean builds with `make qemu` (three CPUs)
+and `make qemu CPUS=1`. All nine tests passed in both runs, each ending
+with `sysstattest: 0 failures`. The checks verified that unlisted counters
+were unchanged in snapshots compared by difference and zero in absolute
+snapshots.
+
+| Test | Observed with one and three CPUs |
+| --- | --- |
+| T01 | The second query added exactly 1 sysstat call. |
+| T02 | The interval added 10 getpid, 4 uptime and 1 sysstat. |
+| T03 | All three closes returned -1. The interval added 3 close and 1 sysstat. |
+| T04 | The child's first snapshot contained only 1 sysstat. |
+| T05 | The parent added 3 getpid, 1 fork, 1 wait and 1 sysstat. The child recorded 100 getpid and 1 sysstat. |
+| T06 | Both invalid queries returned -1. The next valid snapshot showed an increase of 3 sysstat. |
+| T07 | Each of the three adjacent snapshot pairs differed only by 1 sysstat. |
+| T08 | The re-executed child recorded 5 getpid, 1 exec and 1 sysstat. |
+| T09 | All 65 children recorded only 1 sysstat in their first snapshot. |
+
+| Check | Expected | Observed with one and three CPUs |
+| --- | --- | --- |
+| Boot, `ls` and `echo hello` | Reach the shell, list the programs and print `hello` | All matched. |
+| `sysstat` and the iteration sweep above | Each row matches the workload predictions | All matched, including a total of 1 at zero iterations and 30001 at 10000. |
+| `sysstat` with `-1`, `5abc`, `10001`, 80 nines or `5 10` | Print usage for each invalid input | All five printed usage. |
+| xv6 `usertests` | All 75 upstream cases pass | 71 passed before a session restart. The remaining four passed individually on fresh images. |
+| `CPUS=1 ./test-xv6.py crash` and `CPUS=3 ./test-xv6.py crash` | Recover the log, orphaned file and orphaned directory | All three checks passed in each run. |
+
+The four upstream cases rerun individually were `badwrite`, `execout`,
+`diskfull` and `outofinodes`.
+
+In temporary one-CPU builds, Codex verified that T05, T07, T08 and T09
+failed when counters leaked to the parent, reset after a query, reset on
+exec or skipped initialization on slot reuse, respectively.
 
 ## Analysis and evidence
 
