@@ -100,9 +100,11 @@ record registered calls before their handlers run, including failed attempts
 and the query itself. A query leaves the counters intact. A child starts
 at zero on fork, and exec preserves the process's counters.
 
-Run `sysstattest` at the xv6 prompt. Expect five passes followed by
-`sysstattest: 0 failures`. The tests compare every counter and cover empty
-intervals, known calls, failed calls, a fresh child and invalid destinations.
+Run `sysstattest` at the xv6 prompt. Expect nine passes followed by
+`sysstattest: 0 failures`. The tests compare every counter and cover known
+and failed calls, invalid destinations, repeated snapshots, and process
+counters across fork, exec and slot reuse. The program exits with status 1
+if a test fails.
 
 ## Source and attribution
 
