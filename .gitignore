@@ -29,3 +29,6 @@ _*
 /user/usys.S
 .gdbinit
 TAGS
+
+# Generated submission files
+/submission/

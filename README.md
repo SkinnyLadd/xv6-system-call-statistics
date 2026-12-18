@@ -11,13 +11,18 @@ BSCS-14C | Gp-C1 | Module 17
 | Muhammad Hamza Malik | 503376 |
 | Ahsan Adil | 523193 |
 
-## Status
+## Source baseline and verified results
 
-Phase 1 imports the unmodified MIT xv6-RISC-V kernel and user programs at
+The team based this submission on MIT xv6-RISC-V at
 [`fa2ddcb7ca87a77af579380a6eafd5aff163b44f`](https://github.com/mit-pdos/xv6-riscv/commit/fa2ddcb7ca87a77af579380a6eafd5aff163b44f).
-The [baseline run](docs/DEVELOPMENT_PLAN.md#linux-baseline-17-december-2026)
-passed all 75 xv6 tests with three CPUs. Module 17 now includes the
-`sysstat` system call, a workload command and the `sysstattest` test program.
+The measured Module 17 implementation is at project commit
+[`9a6b5ff2ecce3b53bcb3876be5d458918709232a`](https://github.com/SkinnyLadd/xv6-system-call-statistics/commit/9a6b5ff2ecce3b53bcb3876be5d458918709232a).
+The standalone build uses syscall ID 23. Course revision approval and
+an ID allocation for class-wide integration have yet to be confirmed.
+
+All nine `sysstattest` cases and all 75 upstream `usertests` passed with
+one and three guest CPUs. The 42 controlled workload runs matched the
+predicted counts exactly. See the [experiment results](docs/experiments/README.md).
 
 ## Module 17 scope
 
@@ -52,13 +57,20 @@ At the xv6 `$` prompt, run each command separately.
 ```sh
 ls
 echo hello
+sysstat 0
+sysstat 5
+sysstat 1000
+sysstattest
 usertests
 ```
 
-Expect a directory listing, `hello` and finally `ALL TESTS PASSED`.
-The full suite takes several minutes. To quit QEMU, press **Ctrl+A**,
-release both keys, then press **X**. The default is three CPUs. For
-a single CPU, start xv6 with `make qemu CPUS=1`.
+Expect a directory listing, `hello`, workload totals of 1, 16 and 3001,
+`sysstattest: 0 failures`, and `ALL TESTS PASSED` from `usertests`.
+The full upstream suite takes several minutes. To quit QEMU, press
+**Ctrl+A**, release both keys, then press **X**. The default is three CPUs.
+To repeat these checks with a single CPU, quit the first VM and start
+`make qemu CPUS=1`. For filesystem recovery tests, quit interactive QEMU,
+then run `./test-xv6.py crash` from the host shell.
 
 ## Run the workload
 
@@ -116,6 +128,7 @@ tests, verification and documentation.
 ## References
 
 - [Development plan](docs/DEVELOPMENT_PLAN.md)
+- [Demo and viva guide](docs/DEMO_GUIDE.md)
 - [Project handout](references/CS333_Project_Handout.docx)
 - [MIT xv6-RISC-V](https://github.com/mit-pdos/xv6-riscv)
 - [xv6 book](https://github.com/mit-pdos/xv6-riscv-book)
