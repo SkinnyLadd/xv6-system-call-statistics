@@ -1,0 +1,5 @@
+cpus,syscall,return_1,return_2,return_3,expected_delta,observed_delta,expected_query_delta,observed_query_delta,verdict
+1,getpid,3,3,3,3,3,1,1,PASS
+1,close,-1,-1,-1,3,3,1,1,PASS
+3,getpid,3,3,3,3,3,1,1,PASS
+3,close,-1,-1,-1,3,3,1,1,PASS

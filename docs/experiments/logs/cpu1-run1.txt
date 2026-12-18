@@ -1,0 +1,73 @@
+qemu-system-riscv64 -machine virt -bios none -kernel kernel/kernel -m 128M -smp 1 -nographic -global virtio-mmio.force-legacy=false -drive file=fs.img,if=none,format=raw,id=x0 -device virtio-blk-device,drive=x0,bus=virtio-mmio-bus.0
+
+xv6 kernel is booting
+
+init: starting sh
+$ sysstattest
+T01 empty interval: PASS
+T02 known calls: PASS
+T03 failed calls: PASS
+T04 fresh child: PASS
+T05 parent and child isolation: PASS
+T06 invalid destinations: PASS
+T07 repeated snapshots: PASS
+T08 counters across exec: PASS
+T09 process slot reuse: PASS
+sysstattest: 0 failures
+$ sysstat 0
+Iterations: 0
+Call	Expected	Actual
+getpid	0		0
+uptime	0		0
+sysstat	1		1
+Total	1		1
+PASS
+$ sysstat 1
+Iterations: 1
+Call	Expected	Actual
+getpid	2		2
+uptime	1		1
+sysstat	1		1
+Total	4		4
+PASS
+$ sysstat 5
+Iterations: 5
+Call	Expected	Actual
+getpid	10		10
+uptime	5		5
+sysstat	1		1
+Total	16		16
+PASS
+$ sysstat 10
+Iterations: 10
+Call	Expected	Actual
+getpid	20		20
+uptime	10		10
+sysstat	1		1
+Total	31		31
+PASS
+$ sysstat 100
+Iterations: 100
+Call	Expected	Actual
+getpid	200		200
+uptime	100		100
+sysstat	1		1
+Total	301		301
+PASS
+$ sysstat 1000
+Iterations: 1000
+Call	Expected	Actual
+getpid	2000		2000
+uptime	1000		1000
+sysstat	1		1
+Total	3001		3001
+PASS
+$ sysstat 10000
+Iterations: 10000
+Call	Expected	Actual
+getpid	20000		20000
+uptime	10000		10000
+sysstat	1		1
+Total	30001		30001
+PASS
+$ QEMU: Terminated

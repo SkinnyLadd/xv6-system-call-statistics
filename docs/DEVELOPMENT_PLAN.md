@@ -212,7 +212,7 @@ invalid arguments, including an empty string passed via `exec`. A temporary
 host test simulated each snapshot failing and an unexpected write. All
 three returned status 1. The three-CPU build also passed all 75 upstream
 tests and all three crash-recovery checks. The repeated workload experiment
-remains in milestone 6.
+is recorded separately in milestone 6.
 
 ### 5. Verify correctness and regressions
 
@@ -222,8 +222,12 @@ remains in milestone 6.
 
 ### 6. Analyse measurements
 
-- [ ] Repeat the workload sweep three times, compare predictions with observations and graph counts against iterations.
-- [ ] Explain failed attempts, isolation, measurement overhead, memory cost and limitations using the evidence below.
+- [x] Repeat the workload sweep three times per CPU configuration, compare predictions with observations and graph counts against iterations.
+- [x] Explain failed attempts, isolation, query overhead, memory cost and limitations.
+
+All 42 workload invocations matched the predictions. Both successful and
+failed calls were counted, and the measured process table grew by 12 KiB.
+See the [experiment results and evidence](experiments/README.md).
 
 ### 7. Prepare the submission
 
@@ -312,14 +316,77 @@ exec or skipped initialization on slot reuse, respectively.
 
 ## Analysis and evidence
 
-- **Scaling.** Tabulate all three runs for each workload size. Explain the two slopes and the one-call offset. Investigate any mismatch before reporting success.
-- **Failures.** Compare three successful getpid calls with three failed close calls in separate intervals. Both target counters should rise by three.
-- **Isolation.** Use T04, T05 and T09 to connect the observed counts to process ownership, initialization and scheduling independence.
-- **Cost.** For S counter slots and P process slots, raw storage is 8S bytes per slot and 8PS bytes overall. Check structure padding on the actual build. An increment is O(1), initialization and retrieval are O(S), and the workload is O(N). The complete command costs O(N + S).
+### Collect the workload measurements
 
-Explain that counts measure attempts. They reveal neither individual durations
-nor success rates. Retrieval is caller-only, and reclaimed processes have no
-history. Avoid timing claims without measurements.
+1. Start from a clean checkout of the tested project commit. Record its SHA,
+   the run date, the host OS and architecture, and the compiler, Make and QEMU
+   versions. Build once with `make clean` followed by
+   `make kernel/kernel fs.img`. Use the same build for both CPU configurations.
+2. Start QEMU with `make qemu CPUS=1` or `make qemu CPUS=3`. Capture the
+   full console output in one log per boot, for example
+   `script -q -c 'make qemu CPUS=1' cpu1-run1.log` from the host shell.
+   Wait for the xv6 prompt, run `sysstattest` and verify zero failures.
+3. At the xv6 prompt, run the following commands in order. Each command
+   launches a fresh process. Wait for its verdict and the next prompt before
+   starting the next command.
+
+   ```sh
+   sysstat 0
+   sysstat 1
+   sysstat 5
+   sysstat 10
+   sysstat 100
+   sysstat 1000
+   sysstat 10000
+   ```
+
+4. Quit QEMU and repeat the sweep twice more at each CPU setting. This gives
+   three sweeps on one CPU and three on three CPUs, for 42 workload
+   invocations. Keep the order and workload fixed across the six boots.
+5. Transcribe the four printed counts for each invocation into a CSV. Use
+   one row per counter or total with columns `cpus`, `run`, `iterations`,
+   `counter`, `expected`, `observed` and `verdict`. Keep the raw logs
+   and calculate expected values independently from the workload formulas.
+
+All 42 invocations should print `PASS`. For N iterations the expected counts
+are 2N for getpid, N for uptime, 1 for sysstat and 3N + 1 in total. All other
+counter deltas should be zero. The endpoints should produce totals of 1 and
+30001. Expect exact agreement across all repeats and both CPU settings.
+Preserve any failing log and rerun the affected case with the same build and
+CPU setting before checking dispatch, iteration counts and snapshot boundaries.
+
+### Explain what the measurements show
+
+- **Scaling and query cost.** Plot the expected count lines and the observed
+  points against iterations. Use a linear axis to show the slopes and a
+  small table for the zero and one iteration cases, where the query offset
+  is easiest to see. Summarize the maximum absolute difference for each row
+  across all six sweeps. Explain why the first query is part of the baseline,
+  why the second adds one, and how taking both snapshots before printing
+  keeps output writes out of the interval.
+- **Failed calls.** In a small experiment program, bracket three successful
+  `getpid()` calls with snapshots. In a separate interval do the same for
+  three `close(-1)` calls. Save the return values and print after both
+  intervals. Expect the target counter to increase by three and sysstat by
+  one in each interval, with positive PIDs and three `-1` close returns.
+  Use T03 as supporting evidence for counting attempts before handlers run.
+- **Isolation.** Use T04, T05 and T09 from the recorded `sysstattest` run
+  to explain fresh child counters, separate parent and child activity, and
+  initialization on slot reuse. Use T08 to show what stays with a process
+  across exec.
+- **Storage and work.** Use `riscv64-unknown-elf-nm -S kernel/kernel` to
+  compare the size of the `proc` symbol in the pinned upstream baseline and
+  tested build with the same toolchain. With 24 64-bit counters and 64
+  process slots, expect an increase of 192 bytes per slot and 12 KiB
+  overall. A dispatch increment is O(1). Initialization and retrieval are
+  O(S) for S counter slots. The complete workload command is O(N + S).
+
+The report evidence should include the environment and commit, raw logs and
+CSV, the plot, a compact expected-versus-observed table, and a short
+interpretation of the failure and isolation checks. Counts measure attempts.
+The interface returns only the caller's counters, and reclaimed processes
+have no history. The experiment collects counts and storage sizes, so draw
+no conclusions about elapsed time or syscall latency.
 
 ## Team and schedule
 
