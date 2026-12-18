@@ -493,5 +493,6 @@ all three crash-recovery checks. With three CPUs all 75 upstream cases
 passed in one run. The one-CPU run was interrupted after 70 passes. The
 five remaining cases passed individually on fresh filesystem images.
 
-The PDF was checked visually for page layout, table rendering and plot
-legibility. The archive and PDF are separate generated deliverables.
+The [final PDF report](CS333_Gp-C1_M17.pdf) was checked visually for page
+layout, table rendering and plot legibility. The source ZIP is a separate
+submission file.
