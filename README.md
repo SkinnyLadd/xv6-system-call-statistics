@@ -69,8 +69,14 @@ Expect a directory listing, `hello`, workload totals of 1, 16 and 3001,
 The full upstream suite takes several minutes. To quit QEMU, press
 **Ctrl+A**, release both keys, then press **X**. The default is three CPUs.
 To repeat these checks with a single CPU, quit the first VM and start
-`make qemu CPUS=1`. For filesystem recovery tests, quit interactive QEMU,
-then run `./test-xv6.py crash` from the host shell.
+`make qemu CPUS=1`. For automated checks on Linux,
+quit QEMU first. Each command recreates `fs.img`.
+
+```sh
+./test-xv6.py sysstat
+./test-xv6.py usertests
+./test-xv6.py crash
+```
 
 ## Run the workload
 
@@ -127,6 +133,7 @@ tests, verification and documentation.
 
 ## References
 
+- [Final report (PDF)](docs/CS333_Gp-C1_M17.pdf)
 - [Development plan](docs/DEVELOPMENT_PLAN.md)
 - [Demo and viva guide](docs/DEMO_GUIDE.md)
 - [Project handout](references/CS333_Project_Handout.docx)

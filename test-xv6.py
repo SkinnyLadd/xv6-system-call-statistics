@@ -185,7 +185,7 @@ def test_forphan():
     print("OK")
 
 def test_dorphan():
-    print("Test recovery of an orphaned file")
+    print("Test recovery of an orphaned directory")
     dorphan()
     recover_orphan()
     print("OK")
@@ -194,6 +194,15 @@ def test_crash():
     test_log()
     test_forphan()
     test_dorphan()
+
+def test_sysstat():
+    q = QEMU(True)
+    q.cmd("sysstattest\n")
+    q.monitor(r'^sysstattest: 0 failures$', progress='^T[0-9]', timeout=60)
+    q.cmd("sysstat 5\n")
+    q.monitor(r'^PASS$', timeout=30)
+    q.match(r'^Total\s+16\s+16$')
+    q.stop()
 
 def test_usertests(test=""):
     timeout = 600
