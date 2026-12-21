@@ -69,6 +69,8 @@ class QEMU(object):
             sys.exit(1)
         print("kill", kids[0])
         os.kill(kids[0], signal.SIGKILL)
+        # Let make reap QEMU and release fs.img before the recovery boot.
+        self.proc.wait(timeout=30)
 
     def stop(self):
         self.proc.terminate()
