@@ -20,7 +20,7 @@ Install the tools on Linux Mint 22.1 or Ubuntu 24.04. QEMU 7.2 or later is requi
 
 ```sh
 sudo apt update
-sudo apt install build-essential gcc-riscv64-unknown-elf binutils-riscv64-unknown-elf qemu-system-misc bc perl python3
+sudo apt install build-essential gcc-riscv64-unknown-elf binutils-riscv64-unknown-elf qemu-system-misc bc perl python3 procps
 ```
 
 From the extracted source directory, build and boot xv6. Cleaning removes
